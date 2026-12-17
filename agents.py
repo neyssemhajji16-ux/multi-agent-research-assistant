@@ -107,6 +107,8 @@ def report_agent(s: State):
     for p, a in zip(s["papers"], s["analyses"]):
         parts.append(f"### {p['id']}. {p['title']}\n" +
                      "\n".join(f"- **{f.title()}**: {a[f]}" for f in FIELDS))
+        parts.append("Pages analysées : " + ", ".join(
+            f"[{a['id']}, p.{n}]" for n in a["pages"]))
     parts += ["## Comparison and research gaps", s["comparison"], "## References"]
     parts.append("\n".join(f"- [{p['id']}] {p['authors']} {p['title']}. {p['url']}"
                            for p in s["papers"]))
@@ -131,6 +133,9 @@ def build_graph():
 
 
 def answer(store, question):
-    context = "\n\n".join(f"[{i}, p.{p}] {t}" for i, p, t in store.search(question, k=5))
-    return llm("Answer using ONLY the excerpts and cite their tags. If the answer is not there, "
-               f"say so.\n\n{context}\n\nQuestion: {question}")
+    hits = store.search(question, k=5)
+    context = "\n\n".join(f"[{i}, p.{p}] {t}" for i, p, t in hits)
+    sources = sorted({f"[{i}, p.{p}]" for i, p, _ in hits})
+    text = llm("Answer using ONLY the excerpts and cite their tags. If the answer "
+               f"is not there, say so.\n\n{context}\n\nQuestion: {question}")
+    return text + "\n\nSources consultées : " + ", ".join(sources)
