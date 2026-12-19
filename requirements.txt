@@ -1,7 +1,8 @@
 arxiv
-chromadb
+chromadb==1.5.9
 langchain-ollama
 langgraph
 pymupdf
 requests
 streamlit
+tokenizers==0.23.3

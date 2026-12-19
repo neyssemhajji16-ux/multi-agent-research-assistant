@@ -87,7 +87,9 @@ def comparison_agent(s: State):
     text = llm(
         "Compare these paper analyses: similarities, differences, limitations, and potential "
         "research gaps (suggestions, not proven facts). Only compare numeric results if the "
-        "dataset and metric are the same. Keep the source tags. Use Markdown with ### headings.\n\n"
+        "dataset and metric are the same. Keep the source tags. "
+        "'not found' means the excerpts did not contain the information; never infer that a paper "
+        "has no limitations or lacks rigor. Use Markdown with ### headings.\n\n"
         + json.dumps(s["analyses"], ensure_ascii=False))
     return {"comparison": text}
 
@@ -100,9 +102,12 @@ def invalid_citations(text, analyses):
 
 
 def report_agent(s: State):
-    intro = llm(f"Write a short introduction (max 120 words) for a literature review on "
-                f"'{s['topic']}' covering these papers: {[p['title'] for p in s['papers']]}. "
-                "Do not invent results.")
+    summary = [{"paper": p["title"], "objective": a["objective"]}
+               for p, a in zip(s["papers"], s["analyses"])]
+    intro = llm("Write a 2-3 sentence introduction for a literature review on "
+                f"'{s['topic']}'. Describe each paper ONLY from its objective below; "
+                "do not add any claim, field or application that is not stated.\n"
+                + json.dumps(summary, ensure_ascii=False))
     parts = [f"# Literature review: {s['topic']}", intro, "## Paper analyses"]
     for p, a in zip(s["papers"], s["analyses"]):
         parts.append(f"### {p['id']}. {p['title']}\n" +
