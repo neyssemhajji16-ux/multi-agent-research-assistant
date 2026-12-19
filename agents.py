@@ -89,7 +89,11 @@ def comparison_agent(s: State):
         "research gaps (suggestions, not proven facts). Only compare numeric results if the "
         "dataset and metric are the same. Keep the source tags. "
         "'not found' means the excerpts did not contain the information; never infer that a paper "
-        "has no limitations or lacks rigor. Use Markdown with ### headings.\n\n"
+        "has no limitations or lacks rigor. "
+        "List a similarity ONLY if both analyses explicitly support it. If the papers address "
+        "different tasks or domains, state that clearly instead of inventing similarities. "
+        "Do not add any information, field or application that is not in the analyses. "
+        "Research gaps must be based only on the analyses. Use Markdown with ### headings.\n\n"
         + json.dumps(s["analyses"], ensure_ascii=False))
     return {"comparison": text}
 
@@ -106,8 +110,10 @@ def report_agent(s: State):
                for p, a in zip(s["papers"], s["analyses"])]
     intro = llm("Write a 2-3 sentence introduction for a literature review on "
                 f"'{s['topic']}'. Describe each paper ONLY from its objective below; "
-                "do not add any claim, field or application that is not stated.\n"
+                "do not add any claim, field or application that is not stated. "
+                "Output only the introduction text, without any preamble.\n"
                 + json.dumps(summary, ensure_ascii=False))
+    intro = re.sub(r"^\s*Here is[^\n]*\n+", "", intro).strip()
     parts = [f"# Literature review: {s['topic']}", intro, "## Paper analyses"]
     for p, a in zip(s["papers"], s["analyses"]):
         parts.append(f"### {p['id']}. {p['title']}\n" +
