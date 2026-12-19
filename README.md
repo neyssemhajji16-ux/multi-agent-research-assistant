@@ -52,3 +52,5 @@ Exemple d'exécution avec le sujet *« text-to-SQL small language models »* (2 
 - La vérification contrôle la page citée, pas la fidélité du contenu : à relire.
 - Les citations par affirmation ne sont pas garanties avec un petit modèle ; les pages listées sont les extraits consultés, pas une preuve.
 - Les pistes de recherche sont des suggestions.
+- Le modèle local peut mélanger les articles dans l'onglet Questions ; vérifier les réponses dans les PDF.
+- La pertinence des articles dépend de la recherche arXiv ; un sujet précis et courant donne de meilleurs résultats.

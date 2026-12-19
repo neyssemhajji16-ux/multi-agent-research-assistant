@@ -72,7 +72,8 @@ def analysis_agent(s: State):
         raw = llm(
             "Analyze this paper using ONLY the excerpts. Return JSON with the keys "
             f"{FIELDS}. Each value is a short string ending with its source tag, "
-            f"e.g. [{p['id']}, p.2]. Write 'not found' if absent.\n\n{context}", True)
+            f"e.g. [{p['id']}, p.2]. Write 'not found' if absent. "
+            f"For 'results', give the main numeric result if the excerpts contain one.\n\n{context}", True)
         try:
             data = json.loads(raw)
         except json.JSONDecodeError:
@@ -111,6 +112,8 @@ def report_agent(s: State):
     intro = llm("Write a 2-3 sentence introduction for a literature review on "
                 f"'{s['topic']}'. Describe each paper ONLY from its objective below; "
                 "do not add any claim, field or application that is not stated. "
+                "Do not expand or define any acronym (RAG always means Retrieval-Augmented "
+                "Generation). Do not say the papers share a topic unless both objectives say so. "
                 "Output only the introduction text, without any preamble.\n"
                 + json.dumps(summary, ensure_ascii=False))
     intro = re.sub(r"^\s*Here is[^\n]*\n+", "", intro).strip()
@@ -121,8 +124,9 @@ def report_agent(s: State):
         parts.append("Pages analysées : " + ", ".join(
             f"[{a['id']}, p.{n}]" for n in a["pages"]))
     parts += ["## Comparison and research gaps", s["comparison"], "## References"]
-    parts.append("\n".join(f"- [{p['id']}] {p['authors']} {p['title']}. {p['url']}"
-                           for p in s["papers"]))
+    parts.append("\n".join(
+        f"- [{p['id']}] " + (f"{p['authors']}. " if p["authors"] else "")
+        + f"{p['title']}. {p['url']}" for p in s["papers"]))
     report = "\n\n".join(parts)
     bad = invalid_citations(report, s["analyses"])
     if bad:
@@ -143,10 +147,11 @@ def build_graph():
     return g.compile()
 
 
-def answer(store, question):
-    hits = store.search(question, k=5)
+def answer(store, question, pids):
+    hits = [h for pid in pids for h in store.search(question, k=3, pid=pid)]
     context = "\n\n".join(f"[{i}, p.{p}] {t}" for i, p, t in hits)
     sources = sorted({f"[{i}, p.{p}]" for i, p, _ in hits})
-    text = llm("Answer using ONLY the excerpts and cite their tags. If the answer "
-               f"is not there, say so.\n\n{context}\n\nQuestion: {question}")
+    text = llm("Answer using ONLY the excerpts and cite their tags. Answer per paper "
+               "(P1, P2...). If a paper's excerpts do not contain the answer, say so for "
+               f"that paper and do not guess.\n\n{context}\n\nQuestion: {question}")
     return text + "\n\nSources consultées : " + ", ".join(sources)

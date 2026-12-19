@@ -43,4 +43,4 @@ with table_tab:
 with qa_tab:
     question = st.text_input("Question sur les articles")
     if question:
-        st.markdown(answer(result["store"], question))
+        st.markdown(answer(result["store"], question, [p["id"] for p in result["papers"]]))
